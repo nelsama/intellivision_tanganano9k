@@ -118,7 +118,7 @@ Ver `docs/prueba_en_placa.md` para las comprobaciones en placa (LEDs, UART).
 | `tools/` | generadores: ROMs en hex, tablas del menú, imágenes FAT32 de prueba |
 | `sim/` | bancos de prueba (Verilator) y modelos en Python del menú y la SD |
 | `fit/` | scripts de síntesis auxiliares por bloque |
-| `docs/` | `plan.md` (historia y decisiones), `prueba_en_placa.md`, `architecture.md` (contrato inicial, histórico) |
+| `docs/` | `menu_y_cargador.md` (registros de la SD y cómo se lanza un juego), `prueba_en_placa.md`, `plan.md` (historia y decisiones), `architecture.md` (contrato inicial, histórico) |
 
 ## Pruebas
 
@@ -136,7 +136,8 @@ Miasmark al lado):
 ## Límites conocidos
 
 - RAM de cartucho: solo la de 8 bits y de una sola página (la usan 4 de 188 ROMs de prueba:
-  Triple Challenge, USCF Chess, Land Battle y Game Factory). La de 16 bits no está soportada.
+  Triple Challenge, USCF Chess, Land Battle y Game Factory). La de 16 bits no está soportada,
+  pero ningún juego de la tabla de Miasmark la usa.
 - Cartuchos con cambio de banco no están soportados (de las 188 ROMs de prueba, 1 lo usa).
 - Quedan 2 de 26 bloques de BSRAM y el reloj del sistema tiene poco margen (44,2 MHz con
   43,2 pedidos), así que cualquier ampliación puede romper la temporización.
