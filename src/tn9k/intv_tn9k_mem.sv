@@ -46,6 +46,7 @@ module intv_tn9k_mem (
     output logic [3:0]       reg_addr,
     output logic [15:0]      reg_wdata,
     input  wire logic [15:0] reg_rdata,
+    input  wire logic [15:0] ram_cfg,        // the game's cartridge RAM, latched at launch
 
     input  wire logic        dma_req,        // block streamer: write one word
     input  wire logic [20:0] dma_addr,
@@ -65,7 +66,7 @@ module intv_tn9k_mem (
     localparam logic [31:0] MENU_MAP = 32'h0000_3000;      // $6000-$6FFF
 
     typedef enum logic [3:0] {
-        S_WAIT, S_RUN, S_CART_WAIT, S_DMA_WAIT, S_TAB, S_TAB2, S_RELOAD
+        S_WAIT, S_RUN, S_CART_WAIT, S_DMA_WAIT, S_TAB, S_TAB2, S_RELOAD, S_RAM, S_RAM2
     } st_t;
     st_t         st = S_WAIT;
     logic [8:0]  cnt = '0;
@@ -76,6 +77,13 @@ module intv_tn9k_mem (
     // cartridge request latch
     logic        cp_req = 1'b0, cp_we = 1'b0;
     logic [15:0] cp_addr = '0, cp_wdata = '0;
+
+    // cartridge RAM, 8 bits wide (2048 cells at most): one page of the game's map
+    logic [15:0] game_ram = '0;      // ram_cfg at launch: bit 15 on, 10:8 shift, 4:0 page
+    logic [7:0]  cram [0:2047];
+    logic [7:0]  cram_q = '0;
+    wire  [10:0] cram_a = cp_addr[10:0] & (11'd2047 >> game_ram[10:8]);
+    wire         in_ram = !menu_mode && game_ram[15] && cp_addr[15:11] == game_ram[4:0];
 
     initial begin
         boot_done = 1'b0; menu_mode = 1'b1;
@@ -95,6 +103,7 @@ module intv_tn9k_mem (
     wire [4:0]  cart_hi = menu_mode ? 5'h02 : 5'h01;
 
     always_ff @(posedge clk) begin
+        cram_q   <= cram[cram_a];
         m_req    <= 1'b0;
         cart_ack <= 1'b0;
         reg_we   <= 1'b0;
@@ -119,6 +128,7 @@ module intv_tn9k_mem (
         end else if ((reload || menu_btn || launch) && ready) begin
             if (launch) begin
                 game_map  <= launch_map;
+                game_ram  <= ram_cfg;
                 menu_mode <= 1'b0;
             end else if (menu_btn)
                 menu_mode <= 1'b1;
@@ -154,6 +164,14 @@ module intv_tn9k_mem (
                             cart_hit   <= 1'b1;
                             cart_rdata <= reg_rdata;
                             reg_we     <= cp_we;
+                        end else if (in_ram) begin
+                            if (cp_we) begin
+                                cram[cram_a] <= cp_wdata[7:0];
+                                cart_ack     <= 1'b1;
+                                cart_hit     <= 1'b1;
+                                cart_rdata   <= 16'hFFFF;
+                            end else
+                                st <= S_RAM;
                         end else if (in_tab && !cp_we) begin
                             st <= S_TAB;
                         end else if (!cp_we && cur_map[cp_addr[15:11]]) begin
@@ -173,6 +191,13 @@ module intv_tn9k_mem (
                         m_wdata <= dma_data;
                         st      <= S_DMA_WAIT;
                     end
+                S_RAM:  st <= S_RAM2;                // the RAM's word is read one clock after the address
+                S_RAM2: begin
+                    cart_ack   <= 1'b1;
+                    cart_hit   <= 1'b1;
+                    cart_rdata <= {8'h00, cram_q};
+                    st         <= S_RUN;
+                end
                 S_TAB:  st <= S_TAB2;                // the table word is read one clock after the address
                 S_TAB2: begin
                     cart_ack   <= 1'b1;

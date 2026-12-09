@@ -17,7 +17,7 @@ module tb_tn9k_sd;
     logic [15:0] reg_wdata = '0, reg_rdata;
     logic        launch;
     logic [31:0] launch_map;
-    logic [15:0] debug;
+    logic [15:0] debug, ram_cfg;
     logic        dma_req, dma_ack = 0;
     logic [20:0] dma_addr;
     logic [15:0] dma_data;
@@ -203,9 +203,39 @@ module tb_tn9k_sd;
         rd(4'd9, d16); got_crc[15:0] = d16; rd(4'd10, d16); got_crc[31:16] = d16;
         if (got_crc !== want_crc) begin $display("FAIL: CRC changed by a no-CRC block: %h", got_crc); errors++; end
         else $display("  no-CRC block ok: CRC kept");
+        // a byte limit: only the first 100 bytes of the next blocks go into the CRC-32
+        wr(4'd11, 16'd0); wr(4'd12, 16'd100); wr(4'd13, 16'd0);
+        cmd(8'h51, 32'(SECT), 8'hFF, r1);
+        x = 8'hFF;
+        for (int i = 0; i < 100 && x != 8'hFE; i++) xfer(8'hFF, x);
+        wr(4'd2, 16'h1200); wr(4'd3, 16'h0002);
+        wr(4'd4, 16'd0);
+        wait_idle();
+        want_crc = 32'hFFFFFFFF;
+        for (int i = 0; i < 100; i++) begin
+            want_crc ^= 32'(sector_byte(SECT, i));
+            for (int b = 0; b < 8; b++) want_crc = want_crc[0] ? (want_crc >> 1) ^ 32'hEDB88320 : want_crc >> 1;
+        end
+        want_crc = ~want_crc;
+        rd(4'd9, d16); got_crc[15:0] = d16; rd(4'd10, d16); got_crc[31:16] = d16;
+        if (got_crc !== want_crc) begin $display("FAIL: limited CRC %h, want %h", got_crc, want_crc); errors++; end
+        else $display("  limited CRC ok: %h", got_crc);
+        cmd(8'h51, 32'(SECT + 1), 8'hFF, r1);
+        x = 8'hFF;
+        for (int i = 0; i < 100 && x != 8'hFE; i++) xfer(8'hFF, x);
+        wr(4'd4, 16'd0);
+        wait_idle();
+        rd(4'd9, d16); got_crc[15:0] = d16; rd(4'd10, d16); got_crc[31:16] = d16;
+        if (got_crc !== want_crc) begin $display("FAIL: CRC moved past the limit: %h", got_crc); errors++; end
+        else $display("  past the limit: CRC kept");
         wr(4'd1, 16'h0000);
         repeat (20) @(posedge clk);
         if (!cs_n) begin $display("FAIL: CS still asserted"); errors++; end
+
+        // the cartridge RAM register
+        wr(4'd14, 16'h8201);
+        rd(4'd14, d16);
+        if (d16 !== 16'h8201 || ram_cfg !== 16'h8201) begin $display("FAIL: RAM_CFG %h / %h", d16, ram_cfg); errors++; end
 
         // launch and debug registers
         wr(4'd5, 16'h3C00); wr(4'd6, 16'h0C00); wr(4'd8, 16'hBEEF);

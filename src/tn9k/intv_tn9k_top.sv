@@ -104,13 +104,14 @@ module intv_tn9k_top (
     logic [20:0] m_waddr;
     logic [15:0] m_wdata, m_rdata;
 
+    logic [15:0] ram_cfg;
     intv_tn9k_mem mem (
         .clk(clk_sys), .reset(timing_reset), .reload(reload), .menu_btn(menu_btn),
         .launch(launch), .launch_map(launch_map), .boot_done(boot_done),
         .menu_mode(menu_mode), .dbg_st(dbg_st),
         .cart_req(cart_req), .cart_we(cart_we), .cart_addr(cart_addr), .cart_wdata(cart_wdata),
         .cart_ack(cart_ack), .cart_rdata(cart_rdata), .cart_hit(cart_hit),
-        .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .reg_rdata(reg_rdata),
+        .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .reg_rdata(reg_rdata), .ram_cfg(ram_cfg),
         .dma_req(dma_req), .dma_addr(dma_addr), .dma_data(dma_data), .dma_ack(dma_ack),
         .tab_addr(tab_addr), .tab_q(tab_q),
         .m_req(m_req), .m_we(m_we), .m_waddr(m_waddr), .m_wdata(m_wdata),
@@ -120,7 +121,7 @@ module intv_tn9k_top (
     intv_tn9k_sd sd (
         .clk(clk_sys), .reset(!menu_mode || !boot_done),
         .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .reg_rdata(reg_rdata),
-        .launch(launch), .launch_map(launch_map), .debug(sd_debug),
+        .launch(launch), .launch_map(launch_map), .debug(sd_debug), .ram_cfg(ram_cfg),
         .dma_req(dma_req), .dma_addr(dma_addr), .dma_data(dma_data), .dma_ack(dma_ack),
         .sd_sck(sd_sck), .sd_mosi(sd_mosi), .sd_cs_n(sd_cs_n), .sd_miso(sd_miso));
 

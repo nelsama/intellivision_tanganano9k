@@ -142,6 +142,8 @@ def main():
             self.slow = 1
             self.dma = 0
             self.crc = 0
+            self.lim = 0xFFFFFFFF
+            self.ramcfg = 0
             self.debug = 0
             self.map = 0
             self.launched = None
@@ -198,7 +200,9 @@ def main():
                 if value & 1:
                     self.nocrc_blocks += 1
                 else:
-                    self.crc = zlib.crc32(blk, self.crc)
+                    n = min(self.lim, 512)
+                    self.crc = zlib.crc32(blk[:n], self.crc)
+                    self.lim -= n
             elif r == 5:
                 self.map = self.map & 0xFFFF0000 | value & 0xFFFF
             elif r == 6:
@@ -209,6 +213,13 @@ def main():
                 self.debug = value & 0xFFFF
             elif r == 11:
                 self.crc = 0
+                self.lim = 0xFFFFFFFF
+            elif r == 14:
+                self.ramcfg = value & 0xFFFF
+            elif r == 12:
+                self.lim = self.lim & 0xFFFF0000 | value & 0xFFFF
+            elif r == 13:
+                self.lim = self.lim & 0xFFFF | (value & 0xFFFF) << 16
 
     grom = open(os.path.join(a.bios, "grom.bin"), "rb").read()
     cart = MenuCart()
@@ -270,6 +281,7 @@ def main():
                     bad += 1
                     if bad < 6:
                         print("MISSING $%04X: mapper has %04X" % (addr, space[addr]))
+        print("menu crc %08X lim %08X ram cfg %04X" % (cart.crc, cart.lim, cart.ramcfg))
         print("verify: CRC %08X layout %d (%s), map %08X, %d words streamed, %d no-CRC blocks, %d differences" % (
             crc, lid, "known" if hit else "default", cart.launched, len(cart.game), cart.nocrc_blocks, bad))
 

@@ -36,6 +36,9 @@ SD_DBG  EQU     $4008
 SD_CRCL EQU     $4009
 SD_CRCH EQU     $400A
 SD_CRCC EQU     $400B
+SD_LIML EQU     $400C           ; the CRC takes only this many bytes (the file's size)
+SD_LIMH EQU     $400D
+SD_RAMC EQU     $400E           ; the game's cartridge RAM: on << 15, shift << 8, page
 BUF     EQU     $6000           ; the sector buffer, as the CPU sees it (PSRAM $026000)
 CRCTAB  EQU     $5000
 LAYTAB  EQU     $5400
@@ -1222,6 +1225,15 @@ la_ne:  CLRR    R0
         CLRR    R0
         MVII    #SD_CRCC, R1
         MVO@    R0, R1
+        MVI     V_SZL, R0       ; ... of the file's bytes only, not the rest of its last sector
+        MVII    #SD_LIML, R1
+        MVO@    R0, R1
+        MVI     V_SZH, R0
+        MVII    #SD_LIMH, R1
+        MVO@    R0, R1
+        CLRR    R0              ; no cartridge RAM unless the layout has one
+        MVII    #SD_RAMC, R1
+        MVO@    R0, R1
         ; pass 1: the CRC of the whole file
 la_c:   MVI     V_FN, R0
         MVI     V_NSEC, R1
@@ -1240,9 +1252,6 @@ la_c:   MVI     V_FN, R0
         B       la_c
 la_cd:  MVII    #1, R0          ; layout 1, the default map, unless the CRC is found
         MVO     R0, V_LAY
-        MVI     V_T2, R0        ; a partial last sector is in the CRC: no table hit
-        TSTR    R0
-        BNEQ    la_lay
         MVII    #SD_CRCH, R1
         MVI@    R1, R0
         MVO     R0, V_T
@@ -1309,8 +1318,22 @@ la_pg:  MVI     V_OFF, R0
         MOVR    R0, R2
         ANDI    #$C000, R2
         CMPI    #$4000, R2
-        BNEQ    la_np           ; not ROM (RAM, nothing): nothing to load
-        ANDI    #$1FF, R0
+        BEQ     la_rom
+        CMPI    #$C000, R2
+        BNEQ    la_np           ; nothing here
+        MOVR    R0, R3          ; 8-bit RAM: cells = 2048 >> bits 8:6 of the entry
+        SLR     R3, 2
+        SLR     R3, 2
+        SLR     R3, 2
+        ANDI    #7, R3
+        SWAP    R3              ; << 8
+        MVI     V_P, R1
+        ADDR    R1, R3
+        ADDI    #$8000, R3
+        MVII    #SD_RAMC, R1
+        MVO@    R3, R1
+        B       la_np
+la_rom: ANDI    #$1FF, R0
         SLL     R0, 2           ; the image page's first sector: page * 8
         SLL     R0, 1
         MVO     R0, V_PB

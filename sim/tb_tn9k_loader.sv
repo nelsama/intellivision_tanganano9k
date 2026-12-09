@@ -28,6 +28,7 @@ module tb_tn9k_loader;
     logic dma_req = 0, dma_ack; logic [20:0] dma_addr = '0; logic [15:0] dma_data = '0;
     logic [10:0] tab_addr; logic [15:0] tab_q;
     logic [3:0] dbg_st;
+    logic [15:0] ram_cfg = '0;
     logic m_req, m_we, m_ack = 0; logic [20:0] m_waddr; logic [15:0] m_wdata, m_rdata = '0;
 
     intv_tn9k_mem dut (
@@ -35,7 +36,7 @@ module tb_tn9k_loader;
         .launch_map(launch_map), .boot_done(boot_done), .menu_mode(menu_mode), .dbg_st(dbg_st),
         .cart_req(cart_req), .cart_we(cart_we), .cart_addr(cart_addr), .cart_wdata(cart_wdata),
         .cart_ack(cart_ack), .cart_rdata(cart_rdata), .cart_hit(cart_hit),
-        .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .reg_rdata(reg_rdata),
+        .reg_we(reg_we), .reg_addr(reg_addr), .reg_wdata(reg_wdata), .reg_rdata(reg_rdata), .ram_cfg(ram_cfg),
         .dma_req(dma_req), .dma_addr(dma_addr), .dma_data(dma_data), .dma_ack(dma_ack),
         .tab_addr(tab_addr), .tab_q(tab_q),
         .m_req(m_req), .m_we(m_we), .m_waddr(m_waddr), .m_wdata(m_wdata),
@@ -189,6 +190,7 @@ module tb_tn9k_loader;
         // launch a game with pages $5000-$5FFF (bits 10, 11): the PSRAM at $010000 + A
         psram['h15000] = 16'h0098; psram['h15FFF] = 16'h02B7; psram['h16000] = 16'h1111;
         launch_map <= 32'h0000_0C00;
+        ram_cfg <= 16'h8000 | 16'h0100 | 16'd26;       // 8-bit RAM, 1024 cells, page 26 ($D000)
         launch <= 1; @(posedge clk); launch <= 0;
         repeat (3) @(posedge clk);
         if (boot_done) begin $display("FAIL: boot_done stays high through a launch"); errors++; end
@@ -201,6 +203,11 @@ module tb_tn9k_loader;
         cart_access(16'h6000, 0, 0, 0, 0, "game above");
         cart_access(16'h4008, 0, 0, 0, 0, "no SD registers in a game");
         cart_access(16'h5800, 1, 16'h1, 0, 0, "game write (dropped)");
+        cart_access(16'hD005, 1, 16'h1234, 1, 0, "RAM write");
+        cart_access(16'hD005, 0, 0, 1, 16'h0034, "RAM read back (8 bits wide)");
+        cart_access(16'hD405, 0, 0, 1, 16'h0034, "RAM mirror (1024 cells)");
+        cart_access(16'hD006, 0, 0, 1, 16'h0000, "RAM other cell");
+        cart_access(16'hD800, 0, 0, 0, 0, "above the RAM page");
 
         // reload keeps the mode; the menu button goes back
         reload <= 1; @(posedge clk); reload <= 0; repeat (3) @(posedge clk);
@@ -212,6 +219,7 @@ module tb_tn9k_loader;
         if (menu_mode !== 1'b1) begin $display("FAIL: the menu button did not return to the menu"); errors++; end
         check_exec(1'b1);
         cart_access(16'h6001, 0, 0, 1, 16'hCAFE, "buffer kept");
+        cart_access(16'hD005, 0, 0, 0, 0, "no game RAM in the menu");
 
         // pad pins
         expect_pad(8'h00, "nothing");

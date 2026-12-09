@@ -20,7 +20,11 @@
 //   7 LAUNCH     w: start the game: machine reset with the game's page map
 //   8 DEBUG      w: shown by the UART report (MD)  r: back
 //   9 CRC_LO / 10 CRC_HI   r: CRC-32 of the bytes streamed since CRC_CLR
-//   11 CRC_CLR   w: restart the CRC-32
+//   11 CRC_CLR   w: restart the CRC-32 (and lift the byte limit)
+//   14 RAM_CFG   w: the game's cartridge RAM (8 bits wide): bit 15 on, bits 10:8 shift
+//                (cells = 2048 >> shift), bits 4:0 CPU page ($n800 = page n)
+//   12 LIM_LO / 13 LIM_HI   w: the CRC-32 takes only this many more bytes (the file's
+//                size: the last sector of a file holds more than the file)
 //
 // SCK = clk / 8 (5.4 MHz at 43.2 MHz) or clk / 128 (338 kHz, card init),
 // mode 0, MSB first.
@@ -39,6 +43,7 @@ module intv_tn9k_sd (
     output logic             launch,           // one clock
     output logic [31:0]      launch_map,
     output logic [15:0]      debug,
+    output logic [15:0]      ram_cfg,          // register 14, latched by intv_tn9k_mem at launch
 
     output logic             dma_req,          // level, until dma_ack
     output logic [20:0]      dma_addr,
@@ -102,6 +107,10 @@ module intv_tn9k_sd (
     logic [31:0] crc = 32'hFFFFFFFF;
     logic        crc_clr = 1'b0;
     logic        no_crc  = 1'b0;     // DMA_CMD bit 0: this block is not added to the CRC
+    logic [31:0] lim = 32'hFFFFFFFF; // bytes the CRC still takes
+    logic        lim_lo_set = 1'b0, lim_hi_set = 1'b0;
+    logic [15:0] lim_val = '0;
+    wire         crc_on = !no_crc && lim != 32'd0;
     function automatic logic [31:0] crc8(input logic [31:0] c, input logic [7:0] d);
         logic [31:0] r;
         r = c ^ {24'd0, d};
@@ -138,12 +147,12 @@ module intv_tn9k_sd (
                     if (!sp_busy && !sp_start) begin d_tx <= 1'b1; dst <= D_HI_W; end
                 end
                 D_HI_W:
-                    if (sp_done) begin hi <= sp_rx; if (!no_crc) crc <= crc8(crc, sp_rx); dst <= D_LO; end
+                    if (sp_done) begin hi <= sp_rx; if (crc_on) begin crc <= crc8(crc, sp_rx); lim <= lim - 32'd1; end dst <= D_LO; end
                 D_LO:
                     if (!sp_busy && !sp_start) begin d_tx <= 1'b1; dst <= D_LO_W; end
                 D_LO_W:
                     if (sp_done) begin
-                        if (!no_crc) crc <= crc8(crc, sp_rx);
+                        if (crc_on) begin crc <= crc8(crc, sp_rx); lim <= lim - 32'd1; end
                         dma_data <= {hi, sp_rx};
                         dma_req  <= 1'b1;
                         dst      <= D_WR;
@@ -166,17 +175,21 @@ module intv_tn9k_sd (
             endcase
         end
         // the CRC restarts on request (not while a block runs)
-        if (crc_clr) crc <= 32'hFFFFFFFF;
+        if (crc_clr) begin crc <= 32'hFFFFFFFF; lim <= 32'hFFFFFFFF; end
+        if (lim_lo_set) lim[15:0]  <= lim_val;
+        if (lim_hi_set) lim[31:16] <= lim_val;
     end
 
     // ------------------------------------------------------------ registers
     logic [15:0] map_lo = '0, map_hi = '0;
-    initial begin launch = 1'b0; debug = '0; launch_map = '0; dma_start = 1'b0; end
+    initial begin ram_cfg = '0; launch = 1'b0; debug = '0; launch_map = '0; dma_start = 1'b0; end
 
     always_ff @(posedge clk) begin
         launch    <= 1'b0;
         dma_start <= 1'b0;
         crc_clr   <= 1'b0;
+        lim_lo_set <= 1'b0;
+        lim_hi_set <= 1'b0;
         sp_start  <= d_tx;
         if (dst == D_WR && dma_ack) dma_addr <= dma_addr + 21'd1;
         if (reset) begin
@@ -194,6 +207,9 @@ module intv_tn9k_sd (
                 4'd7: begin launch <= 1'b1; launch_map <= {map_hi, map_lo}; end
                 4'd8: debug <= reg_wdata;
                 4'd11: crc_clr <= 1'b1;
+                4'd12: begin lim_val <= reg_wdata; lim_lo_set <= 1'b1; end
+                4'd13: begin lim_val <= reg_wdata; lim_hi_set <= 1'b1; end
+                4'd14: ram_cfg <= reg_wdata;
                 default: ;
             endcase
         end
@@ -211,6 +227,7 @@ module intv_tn9k_sd (
             4'd8:  reg_rdata = debug;
             4'd9:  reg_rdata = ~crc[15:0];
             4'd10: reg_rdata = ~crc[31:16];
+            4'd14: reg_rdata = ram_cfg;
             default: reg_rdata = '0;
         endcase
     end
