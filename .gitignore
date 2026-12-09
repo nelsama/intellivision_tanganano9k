@@ -1,0 +1,10 @@
+bios/
+/build/
+work-obj*.cf
+/impl/*
+!/impl/INTV_TN9K_process_config.json
+*.o
+*.exe
+src/tn9k/rom_cfg.vh
+*.log
+build_tr.txt

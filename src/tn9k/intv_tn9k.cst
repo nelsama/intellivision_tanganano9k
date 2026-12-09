@@ -1,0 +1,73 @@
+// Tang Nano 9K pins for intv_tn9k_top (clock, buttons, HDMI from ../fpga-6502-16k;
+// pad, console buttons and SD as ../NEC-PCENGINE_tangnano9k; UART as ../c64-Tangnano9k).
+// The embedded PSRAM uses dedicated pins: no constraints for O_psram_* / IO_psram_*.
+
+// CLOCK 27 MHz (BANK1 - 3.3V)
+IO_LOC "clk27" 52;
+IO_PORT "clk27" IO_TYPE=LVCMOS33 PULL_MODE=UP BANK_VCCIO=3.3;
+
+// S1 / S2 (BANK3 - 1.8V)
+IO_LOC "reset_n" 4;
+IO_PORT "reset_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+IO_LOC "btn_n" 3;
+IO_PORT "btn_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+// HDMI TMDS (BANK1 - 3.3V); the type comes from the ELVDS_OBUF primitive
+IO_LOC "tmds_ck_p" 69,68;
+IO_PORT "tmds_ck_p" PULL_MODE=NONE DRIVE=8 BANK_VCCIO=3.3;
+IO_LOC "tmds_c2_p" 75,74;
+IO_PORT "tmds_c2_p" PULL_MODE=NONE DRIVE=8 BANK_VCCIO=3.3;
+IO_LOC "tmds_c1_p" 73,72;
+IO_PORT "tmds_c1_p" PULL_MODE=NONE DRIVE=8 BANK_VCCIO=3.3;
+IO_LOC "tmds_c0_p" 71,70;
+IO_PORT "tmds_c0_p" PULL_MODE=NONE DRIVE=8 BANK_VCCIO=3.3;
+
+// LEDs (BANK3 - 1.8V), low = on
+IO_LOC "led_n[0]" 10;
+IO_LOC "led_n[1]" 11;
+IO_LOC "led_n[2]" 13;
+IO_LOC "led_n[3]" 14;
+IO_LOC "led_n[4]" 15;
+IO_LOC "led_n[5]" 16;
+IO_PORT "led_n[0]" IO_TYPE=LVCMOS18 DRIVE=8;
+IO_PORT "led_n[1]" IO_TYPE=LVCMOS18 DRIVE=8;
+IO_PORT "led_n[2]" IO_TYPE=LVCMOS18 DRIVE=8;
+IO_PORT "led_n[3]" IO_TYPE=LVCMOS18 DRIVE=8;
+IO_PORT "led_n[4]" IO_TYPE=LVCMOS18 DRIVE=8;
+IO_PORT "led_n[5]" IO_TYPE=LVCMOS18 DRIVE=8;
+
+// Pad (as the PC Engine core): directions, I, II; low when pressed
+IO_LOC "joy_up" 30;
+IO_PORT "joy_up" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "joy_down" 33;
+IO_PORT "joy_down" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "joy_left" 34;
+IO_PORT "joy_left" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "joy_right" 40;
+IO_PORT "joy_right" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "joy_fire" 35;
+IO_PORT "joy_fire" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC "joy_btn2" 29;
+IO_PORT "joy_btn2" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// The console's two buttons (the PC Engine core's Run 85 / Select 86)
+IO_LOC "btn_enter_n" 85;
+IO_PORT "btn_enter_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+IO_LOC "btn_menu_n" 86;
+IO_PORT "btn_menu_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+// UART from the board's USB (BL702), 115200 8N1: terminal keys
+IO_LOC "uart_tx" 17;
+IO_PORT "uart_tx" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;
+IO_LOC "uart_rx" 18;
+IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// microSD in SPI mode (as the PC Engine core): SCK, MOSI (CMD), CS, MISO (DAT0)
+IO_LOC "sd_sck" 36;
+IO_PORT "sd_sck" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "sd_mosi" 37;
+IO_PORT "sd_mosi" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "sd_cs_n" 38;
+IO_PORT "sd_cs_n" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC "sd_miso" 39;
+IO_PORT "sd_miso" IO_TYPE=LVCMOS33 PULL_MODE=UP;
