@@ -1,3 +1,5 @@
+> **Histórico.** Este documento recoge el diseño inicial; el estado actual está en el `README.md`.
+
 # Contrato inicial de arquitectura
 
 ## Bus síncrono del core

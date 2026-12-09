@@ -1,3 +1,5 @@
+> **Nota.** Plan y bitácora de decisiones; el estado actual (menú SD, BIOS en el bitstream, consola UART) está en el `README.md`.
+
 # Plan de desarrollo: Intellivision para Tang Nano 9K
 
 ## Objetivo
