@@ -21,7 +21,8 @@ def alias_make(name, used, is_dir):
     b, e = ok(base)[:6] or 'FILE', ok(ext)[:3]
     n = 1
     while True:
-        cand = (b + '~%d' % n)[:8].ljust(8) + e.ljust(3)
+        tail = '~%d' % n
+        cand = (b[:8 - len(tail)] + tail).ljust(8) + e.ljust(3)
         if cand not in used:
             used.add(cand)
             return cand.encode('ascii')

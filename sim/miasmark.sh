@@ -108,28 +108,10 @@ PY
 			|| { tail -30 "$d/build.log"; exit 1; }
 		"$d/obj/tb" | tee "$d/run.log"
 		grep -q "^TB_FREEZE_EQ pass$" "$d/run.log" ;;
-	flash)
-		# SPI flash image (EXEC, GROM, one cartridge) for the board:
-		#   bash sim/miasmark.sh flash "Astrosmash (USA, Europe).int" [OUT.bin]
-		# a bare name is looked up in INTV_ROMS; OUT defaults to build/flash/<name>.bin
-		img="$1"; [ -f "$img" ] || img="$INTV_ROMS/$1"
-		[ -f "$img" ] || { echo "no image: $1"; exit 1; }
-		out="${2:-$HERE/build/flash/$(basename "${img%.*}" | tr -c 'A-Za-z0-9\n' '_').bin}"
-		mkdir -p "$(dirname "$out")"
-		python3 -I "$(cygpath -m "$HERE/tools/make_flash.py")" --ref "$(cygpath -m "$REF")" \
-			--bios "$(cygpath -m "$HERE/bios")" "$(cygpath -m "$img")" "$(cygpath -m "$out")" ;;
 	rom)
 		# the ROM contents of the bitstream (build/rom/*.hex, src/tn9k/rom_cfg.vh) from bios/ and
 		# the menu program:   bash sim/miasmark.sh rom [menu/menu.asm]
 		python3 -I "$(cygpath -m "$HERE/tools/make_rom_hex.py")" --ref "$(cygpath -m "$REF")" 			--bios "$(cygpath -m "$HERE/bios")" --menu "$(cygpath -m "$HERE/${1:-menu/menu.asm}")" ;;
-	menuflash)
-		# flash image with a menu program (and optionally a game):
-		#   bash sim/miasmark.sh menuflash menu/sdprobe.asm [GAME] [OUT.bin]
-		asm="$1"; game=""; out="$HERE/build/flash/menu.bin"
-		if [ -n "$2" ]; then game="$2"; [ -f "$game" ] || game="$INTV_ROMS/$2"; fi
-		[ -n "$3" ] && out="$3"
-		mkdir -p "$(dirname "$out")"
-		python3 -I "$(cygpath -m "$HERE/tools/make_flash.py")" --ref "$(cygpath -m "$REF")" 			--bios "$(cygpath -m "$HERE/bios")" --menu "$(cygpath -m "$HERE/$asm")" --tables 			${game:+"$(cygpath -m "$game")"} "$(cygpath -m "$out")" ;;
 	loader)
 		# our own bench: memory glue (menu / game modes, SD registers, tables, DMA, launch),
 		# the ROM module against build/rom/*.hex (bash sim/miasmark.sh rom) and the pad
