@@ -38,8 +38,8 @@ video HDMI. Mira `THIRD_PARTY_NOTICES.md`.
 
 Todos los pines están en `src/tn9k/intv_tn9k.cst`.
 
-Uso de recursos: lógica 6954/8640 (81 %), BSRAM 23/26, cumple temporización
-(sistema ~43,2 MHz, memoria 86,4 MHz, pixel 27 MHz).
+Uso de recursos: lógica 7200/8640 (84 %), BSRAM 24/26, cumple temporización
+(sistema 44,2 MHz con 43,2 pedidos, memoria 124 MHz con 86,4, pixel 47 MHz con 27).
 
 ## Cómo usarlo
 
@@ -135,10 +135,11 @@ Miasmark al lado):
 
 ## Límites conocidos
 
-- Los archivos cuyo tamaño no es múltiplo de 512 bytes usan el mapa por defecto (2 de 188
-  ROMs de prueba).
-- Cartuchos con RAM propia o con cambio de banco no están soportados.
-- La BIOS y el menú ocupan BSRAM (23 de 26 bloques), así que no queda margen grande.
+- RAM de cartucho: solo la de 8 bits y de una sola página (la usan 4 de 188 ROMs de prueba:
+  Triple Challenge, USCF Chess, Land Battle y Game Factory). La de 16 bits no está soportada.
+- Cartuchos con cambio de banco no están soportados (de las 188 ROMs de prueba, 1 lo usa).
+- Quedan 2 de 26 bloques de BSRAM y el reloj del sistema tiene poco margen (44,2 MHz con
+  43,2 pedidos), así que cualquier ampliación puede romper la temporización.
 - El sonido no se ha verificado de oído.
 
 ## Licencia y créditos
