@@ -61,7 +61,7 @@ los 8 bits bajos (los altos a 0, como la RAM de 8 bits del mapeador de Miasmark)
 cada `celdas` posiciones. La usan 4 de las 188 ROMs de prueba (Triple Challenge, USCF Chess,
 Land Battle y Game Factory).
 
-No está soportado: la RAM de 16 bits (el mapa 32 de Miasmark no tiene ninguno que la use, así
+No está soportado: la RAM de 16 bits (ninguno de los 32 mapas de Miasmark la usa, así
 que no hay juego conocido que la necesite) ni el cambio de banco (1 de las 188 ROMs).
 
 ## Pruebas
