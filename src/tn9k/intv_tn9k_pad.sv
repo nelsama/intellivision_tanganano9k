@@ -30,7 +30,9 @@ module intv_tn9k_pad #(
     input  wire logic       key_enter_n, key_1_n,
     input  wire logic       uart_rx,
     output logic [7:0]      pad,                      // to intv_machine (active low)
-    output logic            any                       // something is pressed
+    output logic            any,                      // something is pressed
+    output logic            rx_ok,                    // a byte arrived on the UART
+    output logic [7:0]      rx_byte                   // (for the console's echo)
 );
     // ------------------------------------------------------------ pad pins
     logic [7:0] s0 = '1, s1 = '1;
@@ -78,6 +80,9 @@ module intv_tn9k_pad #(
             end
         end
     end
+
+    assign rx_ok = rx_valid;
+    assign rx_byte = rx_data;
 
     // ------------------------------------------------------------ terminal keys
     localparam int HOLD = CLK_HZ / 1000 * HOLD_MS;

@@ -33,7 +33,7 @@
         <File path="src/tn9k/intv_tn9k_mem.sv" type="file.verilog" enable="1"/>
         <File path="src/tn9k/intv_tn9k_pad.sv" type="file.verilog" enable="1"/>
         <File path="src/tn9k/intv_tn9k_sd.sv" type="file.verilog" enable="1"/>
-        <File path="src/tn9k/intv_tn9k_report.sv" type="file.verilog" enable="1"/>
+        <File path="src/tn9k/intv_tn9k_console.sv" type="file.verilog" enable="1"/>
         <File path="src/tn9k/intv_video_hdmi.sv" type="file.verilog" enable="1"/>
         <File path="src/tn9k/intv_tn9k_top.sv" type="file.verilog" enable="1"/>
         <File path="src/tn9k/intv_tn9k.cst" type="file.cst" enable="1"/>

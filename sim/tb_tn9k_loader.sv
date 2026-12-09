@@ -77,11 +77,12 @@ module tb_tn9k_loader;
 
     // ------------------------------------------------------------ DUT: pad
     logic up = 1, dn = 1, lf = 1, rt = 1, b1 = 1, b2 = 1, ken = 1, k1 = 1, rx = 1;
-    logic [7:0] pad; logic any;
+    logic [7:0] pad;
+    logic rxo; logic [7:0] rxb; logic any;
     localparam int HOLD_MS = 2;             // short holds to keep the bench quick
     intv_tn9k_pad #(.CLK_HZ(43200000), .HOLD_MS(HOLD_MS)) ctl (
         .clk(clk), .up_n(up), .down_n(dn), .left_n(lf), .right_n(rt), .b1_n(b1), .b2_n(b2),
-        .key_enter_n(ken), .key_1_n(k1), .uart_rx(rx), .pad(pad), .any(any));
+        .key_enter_n(ken), .key_1_n(k1), .uart_rx(rx), .pad(pad), .any(any), .rx_ok(rxo), .rx_byte(rxb));
 
     task automatic send(input logic [7:0] c);
         rx <= 0; repeat (375) @(posedge clk);

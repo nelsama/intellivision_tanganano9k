@@ -163,17 +163,17 @@ PY
 		python3 -I "$(cygpath -m "$HERE/sim/menu_sim.py")" --ref "$(cygpath -m "$REF")" \
 			--bios "$(cygpath -m "$HERE/bios")" "$(cygpath -m "$HERE/$asm")" "$@" ;;
 	report)
-		# our own bench: the UART report's text and framing
-		d="$HERE/build/tb_report"
+		# our own bench: the UART console: help text and echo
+		d="$HERE/build/tb_console"
 		rm -rf "$d"; mkdir -p "$d"
 		cd "$HERE"
 		"$VERILATOR" -MAKEFLAGS OPT_FAST=-O2 -MAKEFLAGS OPT_GLOBAL=-O2 --binary --timing -Wall -Wno-UNUSEDSIGNAL -Wno-DECLFILENAME \
 			-Wno-WIDTHTRUNC -Wno-WIDTHEXPAND -Wno-BLKSEQ -Wno-PROCASSINIT -Wno-MULTIDRIVEN -Wno-TIMESCALEMOD -Wno-UNUSEDPARAM \
-			--top-module tb_tn9k_report -Mdir "$d/obj" -o tb \
-			src/tn9k/intv_tn9k_report.sv sim/tb_tn9k_report.sv > "$d/build.log" 2>&1 \
+			--top-module tb_tn9k_console -Mdir "$d/obj" -o tb \
+			src/tn9k/intv_tn9k_console.sv sim/tb_tn9k_console.sv > "$d/build.log" 2>&1 \
 			|| { tail -40 "$d/build.log"; exit 1; }
 		"$d/obj/tb" | tee "$d/run.log"
-		grep -q "^TB_REPORT pass$" "$d/run.log" ;;
+		grep -q "^TB_CONSOLE pass$" "$d/run.log" ;;
 	timing)      cd "$(tree orig)" && bash sim/tb/run_tb_timing.sh "$@" ;;
 	timing-port) cd "$(tree port port)" && bash sim/tb/run_tb_timing.sh "$@" ;;
 	*) echo "usage: bash sim/miasmark.sh cpu|cpu-port|system[-port]|timing[-port] [args]"; exit 2 ;;

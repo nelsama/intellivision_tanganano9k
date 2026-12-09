@@ -18,7 +18,7 @@ foreach f {intv_bus intv_stic intv_psg} { add_file -type verilog "$mia/$f.sv" }
 foreach f {psram/psram_burst hdmi/tmds_encoder_2 hdmi/hdmi_tx hdmi/clk_27x5 hdmi/hdmi_phy} {
     add_file -type vhdl "$b65/$f.vhd"
 }
-foreach f {tn9k_pll_sys intv_psram_xing intv_tn9k_rom intv_tn9k_mem intv_tn9k_pad intv_tn9k_sd intv_tn9k_report intv_video_hdmi intv_tn9k_top} {
+foreach f {tn9k_pll_sys intv_psram_xing intv_tn9k_rom intv_tn9k_mem intv_tn9k_pad intv_tn9k_sd intv_tn9k_console intv_video_hdmi intv_tn9k_top} {
     add_file -type verilog "src/tn9k/$f.sv"
 }
 add_file -type cst "src/tn9k/intv_tn9k.cst"

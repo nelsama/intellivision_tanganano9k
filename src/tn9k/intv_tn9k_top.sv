@@ -16,7 +16,7 @@
 // button keypad Enter. Pad and terminal: intv_tn9k_pad; both hand
 // controllers read the same (any 1-player game finds it).
 //
-// UART: a line of status every ~0.4 s (intv_tn9k_report), see
+// UART: a keyboard monitor (intv_tn9k_console), see
 // docs/prueba_en_placa.md.
 //
 // LEDs (low = on): 0 PLL locked, 2 menu mode, 3 the machine runs, 4 heartbeat,
@@ -33,7 +33,7 @@ module intv_tn9k_top (
     input  wire logic        joy_up, joy_down, joy_left, joy_right,
     input  wire logic        joy_fire, joy_btn2,   // pad I, II (low when pressed)
     input  wire logic        uart_rx,
-    output logic             uart_tx,          // report line, 115200 8N1
+    output logic             uart_tx,          // help text and echo, 115200 8N1
     output logic [5:0]       led_n,
 
     output logic             sd_sck,
@@ -151,12 +151,13 @@ module intv_tn9k_top (
 
     // ---------------------------------------------------------- controls
     logic [7:0]  pad;
-    logic        pad_any;
+    logic        pad_any, rx_ok;
+    logic [7:0]  rx_byte;
 
     intv_tn9k_pad #(.CLK_HZ(43200000)) ctl (
         .clk(clk_sys), .up_n(joy_up), .down_n(joy_down), .left_n(joy_left), .right_n(joy_right),
         .b1_n(joy_fire), .b2_n(joy_btn2), .key_enter_n(btn_enter_n), .key_1_n(btn_n),
-        .uart_rx(uart_rx), .pad(pad), .any(pad_any));
+        .uart_rx(uart_rx), .pad(pad), .any(pad_any), .rx_ok(rx_ok), .rx_byte(rx_byte));
 
     logic [24:0] beat = '0;
     always_ff @(posedge clk_sys) begin
@@ -174,12 +175,26 @@ module intv_tn9k_top (
     always_ff @(posedge clk_sys)
         machine_reset <= timing_reset || !boot_done;
 
+    // Which hand controller gets the keys: "c" on the UART cycles both, left only, right
+    // only (games that ask each player to pick, like Auto Racing's cars, refuse two
+    // players choosing the same, and both hands read the same keys). The menu always
+    // reads both; going back to it puts "both" back.
+    logic [1:0] ctl_sel = '0;
+    logic       ctl_note = 1'b0;                     // one clock after ctl_sel changes
+    always_ff @(posedge clk_sys) begin
+        ctl_note <= rx_ok && rx_byte == "c" && !menu_mode;
+        if (menu_mode)                           ctl_sel <= 2'd0;
+        else if (rx_ok && rx_byte == "c")        ctl_sel <= ctl_sel == 2'd2 ? 2'd0 : ctl_sel + 2'd1;
+    end
+    wire [7:0] pad_r_i = (menu_mode || ctl_sel != 2'd1) ? pad : 8'hFF;
+    wire [7:0] pad_l_i = (menu_mode || ctl_sel != 2'd2) ? pad : 8'hFF;
+
     intv_machine machine (
         .clk(clk_sys), .mreset(machine_reset), .ce(ce_cpu), .ce_pix(ce_stic), .live(live),
         .hcnt(hcnt), .vcnt(vcnt),
         .cfg_hlt_imm(1'b0), .cfg_sdbd_r6_mame(1'b0), .busrq_en(1'b1),
         .tv(2'd0), .tv_bq(1'b0),
-        .pad_r(pad), .pad_l(pad),
+        .pad_r(pad_r_i), .pad_l(pad_l_i),
         .ecs_pa(8'hFF), .ecs_pb(8'hFF), .ecs_mode(2'd0), .ecs_keys(64'd0), .ecs_synth(1'b0),
         .tape_instant(1'b0), .tape_choose(3'd0),
         .tl_go(), .tl_k(), .tl_n(), .ecs_on(), .ecs_full(), .ecs_pg(),
@@ -198,37 +213,14 @@ module intv_tn9k_top (
         .phase(), .dout(), .din(m_din), .addr(m_addr), .fetch(), .hold(), .halted(),
         .ss_en(1'b0), .ss_addr(16'd0), .ss_we(1'b0), .ss_wdata(32'd0), .ss_rdata());
 
-    // ---------------------------------------------------------- UART report
-    // Sampled snapshots, for the eye only (the HDMI frame counter crosses clock
-    // domains unsynchronised).
+    // ---------------------------------------------------------- UART console
+    // A help text at start (and on "?") and the echo of the typed keys.
     logic [9:0] h_cnt, v_cnt;
-    logic [7:0] vf = '0, hf = '0, cr = '0;
-    logic [8:0] vcnt_q = '0;
-    logic [9:0] hv_q = '0;
-    always_ff @(posedge clk_sys) begin
-        vcnt_q <= vcnt;
-        if (vcnt == 9'd0 && vcnt_q != 9'd0) vf <= vf + 8'd1;     // STIC frames
-        if (cart_req && !cart_we)           cr <= cr + 8'd1;     // cartridge reads
-    end
-    always_ff @(posedge clk_pix) begin
-        hv_q <= v_cnt;
-        if (v_cnt == 10'd0 && hv_q != 10'd0) hf <= hf + 8'd1;   // HDMI frames
-    end
-
-    // ST: menu mode, pad, live, running, boot_done, 0, 0, lock
-    // MS: intv_tn9k_mem state (0 wait, 1 run, 2 cart wait, 3 dma wait, 4/5 tables, 6 reload)
-    // A / D: the CPU's latest address and data word
-    // VF / HF: STIC and HDMI frames, CR: cartridge reads
-    // MD: the menu program's debug register (SD status: type << 8 | $AA when the card and
-    //     its FAT32 are good, $01 / $02 / $03 the mount's failure)
-    intv_tn9k_report #(
-        .LEN(55), .NNIB(21), .CLKS_PER_BIT(375), .PERIOD_BITS(24),
-        .TPL("INTV ST=## MS=# A=#### D=#### VF=## HF=## CR=## MD=####")
-    ) report (
-        .clk(clk_sys),
-        .snap({menu_mode, pad_any, live, !machine_reset, boot_done, 2'b00, lk_s[1],
-               dbg_st, m_addr, m_din, vf, hf, cr, sd_debug}),
-        .tx(uart_tx));
+    intv_tn9k_console #(
+        .LEN(188), .CLKS_PER_BIT(375),
+        .TPL("|INTELLIVISION TN9K - TECLADO UART|0-9 teclado, Enter, Del = Clear|w a s d o flechas = disco|espacio, z, x = botones laterales|c = mando: ambos, izq., der. (elegir coche)|? = este texto|> ")
+    ) console (
+        .clk(clk_sys), .rx_valid(rx_ok), .rx_data(rx_byte), .note(ctl_note), .mode(ctl_sel), .tx(uart_tx));
 
     // ---------------------------------------------------------- video / audio
     logic        hs, vs, de, audio_req;
