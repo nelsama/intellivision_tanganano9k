@@ -71,10 +71,10 @@ Solo un terminal puede tener el puerto abierto: ciérralo antes de programar o d
 desde otro programa.
 
 Algunos juegos piden un jugador por mando. Con las teclas en ambos mandos (el modo por
-defecto) el juego ve dos jugadores pulsando lo mismo. Ejemplo, **Auto Racing**:
-curso `1` + Enter, luego `c` hasta que un solo mando esté activo y elige coche con `1`;
-vuelve a `c` hasta `[mando: AMBOS]` y pulsa Enter para empezar (el juego espera Enter de
-los dos mandos). Al volver al menú se restablece `AMBOS`.
+defecto) el juego ve dos jugadores pulsando lo mismo. Ejemplo, **Auto Racing**: curso `1` +
+Enter, luego `c` hasta que un solo mando esté activo y elige coche con `1`; pulsa Enter
+para empezar (Enter llega siempre a los dos mandos, aunque haya uno solo activo). Al volver
+al menú se restablece `AMBOS`.
 
 ## Compilar y programar
 
@@ -143,6 +143,5 @@ Miasmark al lado):
 
 ## Licencia y créditos
 
-Los archivos propios llevan `SPDX-License-Identifier: MIT` en la cabecera. Faltan por
-decidir y añadir un archivo `LICENSE`. Las partes de terceros y sus licencias están en
+Los archivos propios son MIT (ver `LICENSE`). Las partes de terceros y sus licencias están en
 `THIRD_PARTY_NOTICES.md`.

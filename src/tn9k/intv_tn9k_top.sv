@@ -186,8 +186,11 @@ module intv_tn9k_top (
         if (menu_mode)                           ctl_sel <= 2'd0;
         else if (rx_ok && rx_byte == "c")        ctl_sel <= ctl_sel == 2'd2 ? 2'd0 : ctl_sel + 2'd1;
     end
-    wire [7:0] pad_r_i = (menu_mode || ctl_sel != 2'd1) ? pad : 8'hFF;
-    wire [7:0] pad_l_i = (menu_mode || ctl_sel != 2'd2) ? pad : 8'hFF;
+    // Enter alone ($28, low = pressed) always reaches both hands: a game that wants each
+    // player to confirm (Auto Racing's cars) then starts without going back to "both".
+    wire       enter_only = pad == 8'hD7;
+    wire [7:0] pad_r_i = (menu_mode || ctl_sel != 2'd1 || enter_only) ? pad : 8'hFF;
+    wire [7:0] pad_l_i = (menu_mode || ctl_sel != 2'd2 || enter_only) ? pad : 8'hFF;
 
     intv_machine machine (
         .clk(clk_sys), .mreset(machine_reset), .ce(ce_cpu), .ce_pix(ce_stic), .live(live),
